@@ -15,6 +15,7 @@ on:
   push:
     branches:
       - master
+      - work/stk-1.6-audit-and-fixes
     tags:
       - '*'
   pull_request: {}
