@@ -55,9 +55,10 @@ export APP_ICON_ADAPTIVE_FG_DEBUG="$DIRNAME/icon_adaptive_fg-dbg.png"
 # A helper function that checks if error ocurred
 check_error()
 {
-    if [ $? -gt 0 ]; then
-        echo "Error ocurred."
-        exit
+    status=$?
+    if [ "$status" -ne 0 ]; then
+        echo "Build command failed with exit code $status." >&2
+        exit "$status"
     fi
 }
 
