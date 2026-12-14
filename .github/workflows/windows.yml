@@ -96,6 +96,18 @@ jobs:
           wget https://github.com/supertuxkart/dependencies/releases/download/preview/ispc-cross-1.26.0.tar.xz
           tar xf ispc-cross-1.26.0.tar.xz
           rm ispc-cross-1.26.0.tar.xz
+          ISPC_LIB_DIR="$(dirname "$(find /opt/ispc -type f -name 'libLLVM.so*' -print -quit)")"
+          if [ "$ISPC_LIB_DIR" = "." ] || [ -z "$ISPC_LIB_DIR" ]; then
+            echo "ISPC LLVM runtime library was not found under /opt/ispc." >&2
+            exit 1
+          fi
+          echo "LD_LIBRARY_PATH=$ISPC_LIB_DIR:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
+          if ldd /opt/ispc/bin/ispc | grep -q "not found"; then
+            echo "ISPC has unresolved shared-library dependencies." >&2
+            ldd /opt/ispc/bin/ispc
+            exit 1
+          fi
+          /opt/ispc/bin/ispc --version
       - name: Install MinGW
         if: ${{ matrix.os == 'ubuntu-latest' }}
         run: |
