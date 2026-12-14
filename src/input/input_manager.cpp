@@ -273,6 +273,13 @@ void InputManager::update(float dt)
             // Dispatch may erase the timer entry, so do not use the old iterator.
             dispatchInput(held_type, device_id /* device ID */, held_input_id,
                           Input::AD_NEUTRAL, held_value);
+
+            // dispatchInput may reset the repeat delay to 0.2s for menu input.
+            // Preserve the established 0.1s repeat interval, but do not
+            // recreate an entry if dispatchInput removed it.
+            const auto timer_it = m_gamepads_timer.find(device_id);
+            if (timer_it != m_gamepads_timer.end())
+                timer_it->second = 0.1f;
         }
         else
         {
