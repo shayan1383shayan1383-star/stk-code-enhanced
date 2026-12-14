@@ -40,7 +40,7 @@ jobs:
           java-version: '17'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
 
       - name: Install Android SDK and NDK
         run: |
@@ -48,7 +48,6 @@ jobs:
             "platforms;android-35" \
             "build-tools;35.0.0" \
             "ndk;28.1.13356709"
-          yes | sdkmanager --licenses >/dev/null
           echo "SDK_PATH=$ANDROID_HOME" >> "$GITHUB_ENV"
           echo "NDK_PATH=$ANDROID_HOME/ndk" >> "$GITHUB_ENV"
           echo "STK_NDK_VERSION=28.1.13356709" >> "$GITHUB_ENV"
