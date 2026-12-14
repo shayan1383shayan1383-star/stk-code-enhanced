@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - master
+      - work/stk-1.6-audit-and-fixes
     tags:
       - '*'
   pull_request: {}
@@ -39,10 +40,18 @@ jobs:
         run: |
           echo "wget=wget" >> $GITHUB_ENV
           echo "unzip=unzip" >> $GITHUB_ENV
-      - name: Restore timestamps
+      - name: Restore timestamps (Windows)
+        if: ${{ matrix.os == 'windows-2022' }}
+        shell: pwsh
         run: |
-          ${{ env.wget }} https://github.com/MestreLion/git-tools/archive/refs/heads/main.zip
-          ${{ env.unzip }} main.zip
+          Invoke-WebRequest -Uri https://github.com/MestreLion/git-tools/archive/refs/heads/main.zip -OutFile main.zip
+          Expand-Archive -Path main.zip -DestinationPath .
+          python git-tools-main/git-restore-mtime
+      - name: Restore timestamps (Linux)
+        if: ${{ matrix.os == 'ubuntu-latest' }}
+        run: |
+          wget https://github.com/MestreLion/git-tools/archive/refs/heads/main.zip
+          unzip main.zip
           python git-tools-main/git-restore-mtime
       - name: List build cache restore keys
         shell : bash
