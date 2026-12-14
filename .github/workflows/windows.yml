@@ -101,7 +101,8 @@ jobs:
             echo "ISPC LLVM runtime library was not found under /opt/ispc." >&2
             exit 1
           fi
-          echo "LD_LIBRARY_PATH=$ISPC_LIB_DIR:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
+          export LD_LIBRARY_PATH="$ISPC_LIB_DIR:${LD_LIBRARY_PATH:-}"
+          echo "LD_LIBRARY_PATH=$LD_LIBRARY_PATH" >> "$GITHUB_ENV"
           if ldd /opt/ispc/bin/ispc | grep -q "not found"; then
             echo "ISPC has unresolved shared-library dependencies." >&2
             ldd /opt/ispc/bin/ispc
