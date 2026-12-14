@@ -116,6 +116,9 @@ jobs:
             deps-arm64-v8a/astc-encoder/Source/libastcenc.a
             deps-arm64-v8a/libadrenotools/libadrenotools.a
             deps-arm64-v8a/libadrenotools/lib/linkernsbypass/liblinkernsbypass.a
+            mesa/arm64-v8a/libhook_impl.so
+            mesa/arm64-v8a/libmain_hook.so
+            mesa/arm64-v8a/libvulkan_freedreno.so
           )
           for library in "${libraries[@]}"; do
             if [ ! -s "$library" ]; then
