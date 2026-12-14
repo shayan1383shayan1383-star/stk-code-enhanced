@@ -55,10 +55,7 @@ private:
     virtual void afterOperation() OVERRIDE
     {
         Online::HTTPRequest::afterOperation();
-        if (isCancelled())
-            return;
-        m_extraction_error = !file_manager->fileExists(getFileName());
-        if (m_extraction_error)
+        if (isCancelled() || getProgress() != 1.0f)
             return;
 
         std::string tmp_extract = file_manager->getAddonsFile("tmp_extract");
