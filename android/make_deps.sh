@@ -311,6 +311,10 @@ build_deps()
         # invalid glslang/SPIRV-Tools export checks for this static Android-only build.
         sed -i -E 's|^[[:space:]]*set\(GLSLANG_ENABLE_INSTALL .*\)$|set(GLSLANG_ENABLE_INSTALL OFF)|' \
             third_party/CMakeLists.txt
+        grep -Fq 'set(GLSLANG_ENABLE_INSTALL OFF)' third_party/CMakeLists.txt || {
+            echo "Could not disable the bundled glslang install/export rules for Android." >&2
+            exit 1
+        }
 
         cmake . -DCMAKE_TOOLCHAIN_FILE=../../../cmake/Toolchain-android.cmake  \
                 -DHOST=$HOST -DARCH=$ARCH -DCMAKE_C_FLAGS="-fpic -O3"          \
