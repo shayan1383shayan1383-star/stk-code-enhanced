@@ -304,7 +304,14 @@ build_deps()
             check_error
             touch "$DIRNAME/deps-$ARCH_OPTION/shaderc-deps.stamp"
         fi
-        
+
+        # Shaderc's bundled third_party CMake currently forwards GLSLANG_ENABLE_INSTALL
+        # as a generator expression. CMake treats that non-empty expression as true
+        # during configure, even when SHADERC_SKIP_INSTALL is enabled, which triggers
+        # invalid glslang/SPIRV-Tools export checks for this static Android-only build.
+        sed -i -E 's|^[[:space:]]*set\(GLSLANG_ENABLE_INSTALL .*\)$|set(GLSLANG_ENABLE_INSTALL OFF)|' \
+            third_party/CMakeLists.txt
+
         cmake . -DCMAKE_TOOLCHAIN_FILE=../../../cmake/Toolchain-android.cmake  \
                 -DHOST=$HOST -DARCH=$ARCH -DCMAKE_C_FLAGS="-fpic -O3"          \
                 -DCMAKE_CXX_FLAGS="-fpic -O3" -DSHADERC_SKIP_INSTALL=1         \
@@ -314,8 +321,8 @@ build_deps()
                 -DSKIP_SPIRV_TOOLS_INSTALL=1 -DSPIRV_SKIP_TESTS=1              \
                 -DSPIRV_SKIP_EXECUTABLES=1 -DENABLE_GLSLANG_BINARIES=0         \
                 -DENABLE_CTEST=0 &&
-        make -j $(($(nproc) + 1))
-        # Strip debug symbol to make app bundle smaller
+        make -j $(($(nproc) + 1)) &&
+        # Strip debug symbols only after Shaderc has configured and built successfully.
         llvm-strip --strip-debug "$DIRNAME/deps-$ARCH_OPTION/shaderc/libshaderc/libshaderc_combined.a"
         check_error
         touch "$DIRNAME/deps-$ARCH_OPTION/shaderc.stamp"
