@@ -257,15 +257,26 @@ void InputManager::update(float dt)
         it->second -= dt;
         if (it->second < 0)
         {
-            // If holding a stick active in a menu, we generate new inputs
-            dispatchInput(m_gamepads_held_type[it->first], it->first /* device ID */,
-                          m_gamepads_held_input_id[it->first], Input::AD_NEUTRAL,
-                          m_gamepads_held_value[it->first]);
-            m_gamepads_timer[it->first] = 0.1f;
+            // Capture the current entry before dispatchInput: dispatchInput can
+            // erase this device's timer when it receives a release event.
+            const int device_id = it->first;
+            const Input::InputType held_type = m_gamepads_held_type[device_id];
+            const int held_input_id = m_gamepads_held_input_id[device_id];
+            const int held_value = m_gamepads_held_value[device_id];
+
+            // Advance before dispatching. In particular, a large dt must not
+            // cause this same timer to be processed repeatedly in one update.
+            it->second = 0.1f;
+            ++it;
+
+            // If holding a stick active in a menu, we generate new inputs.
+            // Dispatch may erase the timer entry, so do not use the old iterator.
+            dispatchInput(held_type, device_id /* device ID */, held_input_id,
+                          Input::AD_NEUTRAL, held_value);
         }
         else
         {
-            it++;
+            ++it;
         }
     }
 
