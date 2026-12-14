@@ -96,8 +96,6 @@ jobs:
           BUILD_TYPE: debug
           PROJECT_VERSION: git
           PROJECT_CODE: '1'
-          SDK_PATH: ${{ env.SDK_PATH }}
-          NDK_PATH: ${{ env.NDK_PATH }}
           STK_NDK_VERSION: '28.1.13356709'
         run: |
           ./make.sh
