@@ -381,12 +381,15 @@ build_deps()
     if [ "$ARCH_OPTION" = "arm64-v8a" ]; then
         if [ ! -f "$DIRNAME/deps-$ARCH_OPTION/libadrenotools.stamp" ]; then
             echo "Compiling $ARCH_OPTION libadrenotools"
-            mkdir -p "$DIRNAME/deps-$ARCH_OPTION/libadrenotools"
             mkdir -p "$DIRNAME/mesa/arm64-v8a"
-            git clone "$DIRNAME/../lib/libadrenotools" "$DIRNAME/deps-$ARCH_OPTION/libadrenotools"
+            ADRENOTOOLS_DIR="$DIRNAME/deps-$ARCH_OPTION/libadrenotools"
+            ADRENOTOOLS_COMMIT="${STK_LIBADRENOTOOLS_COMMIT:-8fae8ce254dfc1344527e05301e43f37dea2df80}"
+            rm -rf "$ADRENOTOOLS_DIR"
+            git clone https://github.com/bylaws/libadrenotools.git "$ADRENOTOOLS_DIR"
+            git -C "$ADRENOTOOLS_DIR" checkout --detach "$ADRENOTOOLS_COMMIT"
+            git -C "$ADRENOTOOLS_DIR" submodule update --init --recursive
 
-            cd "$DIRNAME/deps-$ARCH_OPTION/libadrenotools"
-            git submodule update --init
+            cd "$ADRENOTOOLS_DIR"
             cmake . -DCMAKE_TOOLCHAIN_FILE=../../../cmake/Toolchain-android.cmake \
                     -DHOST=$HOST -DARCH=$ARCH -DCMAKE_C_FLAGS="-fpic -O3 -g"      \
                     -DCMAKE_CXX_FLAGS="-fpic -O3 -g"                              \
