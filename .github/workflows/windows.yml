@@ -78,10 +78,17 @@ jobs:
             ${{ env.cache_7 }}
             ${{ env.cache_8 }}
             ${{ env.cache_9 }}
-      - name: Download dependencies
+      - name: Download dependencies (Windows)
+        if: ${{ matrix.os == 'windows-2022' }}
+        shell: pwsh
         run: |
-          ${{ env.wget }} https://github.com/supertuxkart/dependencies/releases/download/preview/dependencies-win-${{ matrix.arch }}.zip
-          ${{ env.unzip }} dependencies-win-${{ matrix.arch }}.zip
+          Invoke-WebRequest -Uri "https://github.com/supertuxkart/dependencies/releases/download/preview/dependencies-win-${{ matrix.arch }}.zip" -OutFile "dependencies-win-${{ matrix.arch }}.zip"
+          Expand-Archive -Path "dependencies-win-${{ matrix.arch }}.zip" -DestinationPath .
+      - name: Download dependencies (Linux cross-build)
+        if: ${{ matrix.os == 'ubuntu-latest' }}
+        run: |
+          wget https://github.com/supertuxkart/dependencies/releases/download/preview/dependencies-win-${{ matrix.arch }}.zip
+          unzip dependencies-win-${{ matrix.arch }}.zip
       - name: Download ISPC for MinGW
         if: ${{ matrix.os == 'ubuntu-latest' }}
         run: |
@@ -191,11 +198,76 @@ jobs:
           echo "${{ env.release_pre }}"
       - name: Download MinGW binaries and data
         uses: actions/download-artifact@v8
+      - name: Checkout source for prototype bundle
+        if: ${{ env.release_tag == '' && github.repository_owner != 'supertuxkart' }}
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.ref_name }}
+          path: source-code
+          fetch-depth: 1
+
+      - name: Download full game assets for prototype bundle
+        if: ${{ env.release_tag == '' && github.repository_owner != 'supertuxkart' }}
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri https://github.com/supertuxkart/stk-assets-mobile/releases/download/git/stk-assets-full.zip -OutFile stk-assets-full.zip
+          New-Item -ItemType Directory -Force -Path "SuperTuxKart-prototype-win/stk-assets" | Out-Null
+          Expand-Archive -Path stk-assets-full.zip -DestinationPath "SuperTuxKart-prototype-win/stk-assets"
+
+      - name: Assemble standalone Windows prototype bundle
+        if: ${{ env.release_tag == '' && github.repository_owner != 'supertuxkart' }}
+        shell: pwsh
+        run: |
+          $root = Join-Path $PWD "SuperTuxKart-prototype-win"
+          $runtime = Join-Path $root "stk-code"
+          $source = Join-Path $PWD "source-code"
+          New-Item -ItemType Directory -Force -Path $runtime | Out-Null
+          New-Item -ItemType Directory -Force -Path (Join-Path $root "source") | Out-Null
+
+          foreach ($arch in @("i686", "x86_64", "aarch64")) {
+            $from = Join-Path $PWD $arch
+            if (-not (Test-Path $from)) {
+              throw "Missing compiled Windows binaries for $arch"
+            }
+            $to = Join-Path $runtime "build-$arch/bin"
+            New-Item -ItemType Directory -Force -Path $to | Out-Null
+            Get-ChildItem -LiteralPath $from -Force | Copy-Item -Destination $to -Recurse -Force
+            if (-not (Get-ChildItem -LiteralPath $to -File -Filter "supertuxkart.exe" -Recurse)) {
+              throw "supertuxkart.exe is missing from $arch build output"
+            }
+          }
+
+          Copy-Item -Path (Join-Path $source "data") -Destination $runtime -Recurse -Force
+          Get-ChildItem -LiteralPath $source -Force |
+            Where-Object { $_.Name -ne ".git" } |
+            Copy-Item -Destination (Join-Path $root "source") -Recurse -Force
+          Copy-Item -Path (Join-Path $source "tools/run_game.bat") -Destination (Join-Path $root "run_game.bat") -Force
+
+          @'
+          SuperTuxKart prototype for Windows
+
+          Run run_game.bat. It chooses the binary for the detected Windows architecture.
+          Full game assets are in stk-assets and runtime data is in stk-code/data.
+          The complete source tree is included in source.
+          This is a test bundle, not a signed installer.
+          '@ | Set-Content -Path (Join-Path $root "README.txt") -Encoding UTF8
+
+          Compress-Archive -Path $root -DestinationPath (Join-Path $PWD "SuperTuxKart-prototype-win.zip") -CompressionLevel Optimal
+
+      - name: Upload standalone Windows prototype bundle
+        if: ${{ env.release_tag == '' && github.repository_owner != 'supertuxkart' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: SuperTuxKart-Windows-prototype
+          path: SuperTuxKart-prototype-win.zip
+          if-no-files-found: error
+          retention-days: 14
       - name: Generate .pdb files
         if: ${{ env.release_tag != '' }}
+        shell: pwsh
         run: |
-          C:\msys64\usr\bin\wget.exe https://github.com/rainers/cv2pdb/releases/download/v0.50/cv2pdb-0.50.zip
-          unzip cv2pdb-0.50.zip
+          Invoke-WebRequest -Uri https://github.com/rainers/cv2pdb/releases/download/v0.50/cv2pdb-0.50.zip -OutFile cv2pdb-0.50.zip
+          Expand-Archive -Path cv2pdb-0.50.zip -DestinationPath .
           cd i686
           ..\cv2pdb.exe supertuxkart.exe
           cd ..
@@ -203,11 +275,11 @@ jobs:
           ..\cv2pdb.exe supertuxkart.exe
       - name: Downloading stk-assets
         if: ${{ env.release_tag != '' }}
+        shell: pwsh
         run: |
-          C:\msys64\usr\bin\wget.exe https://github.com/supertuxkart/stk-assets-mobile/releases/download/git/stk-assets-full.zip
-          mkdir stk-assets
-          cd stk-assets
-          unzip ..\stk-assets-full.zip
+          Invoke-WebRequest -Uri https://github.com/supertuxkart/stk-assets-mobile/releases/download/git/stk-assets-full.zip -OutFile stk-assets-full.zip
+          New-Item -ItemType Directory -Force -Path stk-assets | Out-Null
+          Expand-Archive -Path stk-assets-full.zip -DestinationPath stk-assets
       - name: Move folders
         shell : bash
         if: ${{ env.release_tag != '' }}
