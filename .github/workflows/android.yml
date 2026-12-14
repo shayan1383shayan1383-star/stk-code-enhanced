@@ -29,7 +29,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             advancecomp autoconf automake bison build-essential cmake curl flex g++ git \
-            imagemagick libjpeg-progs libpng-dev libtool make meson \
+            imagemagick libjpeg-turbo-progs libpng-dev libtool make meson \
             ninja-build optipng pngquant pkg-config python-is-python3 python3 python3-mako \
             python3-packaging subversion unzip vorbis-tools zip zlib1g-dev
 
@@ -41,6 +41,9 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
+        with:
+          accept-android-sdk-licenses: true
+          log-accepted-android-sdk-licenses: false
 
       - name: Install Android SDK and NDK
         run: |
@@ -64,10 +67,10 @@ jobs:
         run: |
           mkdir -p "$GITHUB_WORKSPACE/../stk-assets"
           curl -fL --retry 3 \
-            https://github.com/supertuxkart/stk-assets-mobile/releases/download/git/stk-assets-lq.zip \
-            -o stk-assets-lq.zip
-          unzip -q stk-assets-lq.zip -d "$GITHUB_WORKSPACE/../stk-assets"
-          rm stk-assets-lq.zip
+            https://github.com/supertuxkart/stk-assets-mobile/releases/download/git/stk-assets.zip \
+            -o stk-assets.zip
+          unzip -q stk-assets.zip -d "$GITHUB_WORKSPACE/../stk-assets"
+          rm stk-assets.zip
 
       - name: Prepare Android assets
         working-directory: android
