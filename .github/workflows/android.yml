@@ -92,6 +92,38 @@ jobs:
           COMPILE_ARCH: aarch64
         run: ./make_deps.sh
 
+      - name: Verify Android native dependency outputs
+        working-directory: android
+        shell: bash
+        run: |
+          set -eu
+          libraries=(
+            deps-arm64-v8a/openal/libopenal.a
+            deps-arm64-v8a/libogg/libogg.a
+            deps-arm64-v8a/libvorbis/lib/libvorbis.a
+            deps-arm64-v8a/libvorbis/lib/libvorbisfile.a
+            deps-arm64-v8a/curl/lib/libcurl.a
+            deps-arm64-v8a/mbedtls/library/libmbedtls.a
+            deps-arm64-v8a/mbedtls/library/libmbedcrypto.a
+            deps-arm64-v8a/mbedtls/library/libmbedx509.a
+            deps-arm64-v8a/libjpeg/libjpeg.a
+            deps-arm64-v8a/zlib/libz.a
+            deps-arm64-v8a/libpng/libpng.a
+            deps-arm64-v8a/freetype/build/libfreetype.a
+            deps-arm64-v8a/harfbuzz/build/libharfbuzz.a
+            deps-arm64-v8a/shaderc/libshaderc/libshaderc_combined.a
+            deps-arm64-v8a/libsquish/libsquish.a
+            deps-arm64-v8a/astc-encoder/Source/libastcenc.a
+            deps-arm64-v8a/libadrenotools/libadrenotools.a
+            deps-arm64-v8a/libadrenotools/lib/linkernsbypass/liblinkernsbypass.a
+          )
+          for library in "${libraries[@]}"; do
+            if [ ! -s "$library" ]; then
+              echo "Required Android dependency was not produced: $library" >&2
+              exit 1
+            fi
+          done
+
       - name: Build Android APK
         working-directory: android
         env:
