@@ -205,6 +205,7 @@ jobs:
           ref: ${{ github.ref_name }}
           path: source-code
           fetch-depth: 1
+          submodules: recursive
 
       - name: Download full game assets for prototype bundle
         if: ${{ env.release_tag == '' && github.repository_owner != 'supertuxkart' }}
